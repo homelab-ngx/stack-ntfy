@@ -1,0 +1,53 @@
+{
+  "$schema": "https://homelab-ngx.com/schema/stack-1.json",
+  "version": "1.1",
+  "name": "ntfy",
+  "description": "ntfy push notification server over HTTP.",
+  "nixpkgs": "nixos-unstable",
+  "services": [
+    {
+      "unit": "ntfy-sh.service",
+      "label": "ntfy",
+      "description": "Send push notifications to your phone or desktop using PUT/POST.",
+      "upstream": "https://ntfy.sh",
+      "icon": "ntfy",
+      "package": "config.services.ntfy-sh.package"
+    }
+  ],
+  "grants": {
+    "routes": [{ "host": "ntfy", "port": 2586, "reason": "ntfy web app and HTTP API." }]
+  },
+  "variables": [
+    {
+      "name": "ADMIN_PASSWORD",
+      "kind": "secret",
+      "description": "Password for the admin account. Unset at the first start, the stack makes a random one and writes it to /var/lib/ntfy-sh/first-admin-password."
+    },
+    {
+      "name": "AUTH_DEFAULT_ACCESS",
+      "kind": "env",
+      "enum": ["deny-all", "read-only", "write-only", "read-write"],
+      "description": "Access for clients that do not sign in. Defaults to deny-all."
+    },
+    {
+      "name": "BASE_URL",
+      "kind": "env",
+      "description": "External URL for ntfy, such as https://ntfy.example.com. Defaults to https://ntfy.<your domain>."
+    },
+    {
+      "name": "UPSTREAM_BASE_URL",
+      "kind": "env",
+      "description": "Upstream ntfy server for iOS push notifications, such as https://ntfy.sh. Unset, no poll requests leave the server."
+    },
+    {
+      "name": "UPSTREAM_ACCESS_TOKEN",
+      "kind": "secret",
+      "description": "Access token for UPSTREAM_BASE_URL, when that server requires authentication or rate-limits anonymous requests."
+    }
+  ],
+  "backup": {
+    "prepare": "ntfy-dump.service",
+    "folders": [{ "label": "User database copy", "path": "/var/backup/ntfy-sh" }]
+  },
+  "health": { "http": { "port": 2586, "path": "/v1/health" } }
+}
